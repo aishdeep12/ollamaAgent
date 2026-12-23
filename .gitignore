@@ -9,3 +9,11 @@ wheels/
 # Virtual environments
 .venv
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+node_modules/
+.venv/
+venv/
