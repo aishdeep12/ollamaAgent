@@ -1,5 +1,5 @@
 
-from typing import Dict
+from typing import Dict, Literal
 
 from pydantic import BaseModel, Field
 
@@ -20,6 +20,10 @@ class SummaryInput(BaseModel):
     tone: str = Field(
         default="neutral",
         description="Desired tone of content such as neutral, professional, simple, or friendly"
+    )
+    media_type: Literal["image", "video"] = Field(
+        default="image",
+        description="Whether the prompts will be used to generate images or videos"
     )
     seo_keywords: str = Field(
         default="",

@@ -11,7 +11,7 @@ from langchain_core.tools import tool
 from embedding import Embedding
 from promptbuilder import prompt,rag_prompt
 from schemas import SummaryInput, SummaryOutput
-from huggingface import HuggingFaceClient
+from huggingface import HuggingFaceClient, DEFAULT_IMAGE_MODEL, DEFAULT_VIDEO_MODEL
 
 load_dotenv()
 mode = os.getenv("MODE")
@@ -22,10 +22,10 @@ def main():
     inputs = input("What do you want to make content on? ")
     llm = ChatOllama(model="qwen3:8b", temperature=0)
 
-    def content_creation(llm):
+    def content_creation(llm, media_type):
     
         summary_prompt_template = PromptTemplate(
-            input_variables=["topic", "number_of_paragraphs", "number_of_images", "tone", "additional_context"],
+            input_variables=["topic", "number_of_paragraphs", "number_of_images", "tone", "media_type"],
             template=prompt
         )
         
@@ -34,8 +34,10 @@ def main():
         user_input = SummaryInput(
         topic=inputs,
         number_of_paragraphs=2,
-        number_of_images=2,
-        tone="professional"
+        # videos are slower and cost more, so make only one
+        number_of_images=1 if media_type == "video" else 2,
+        tone="professional",
+        media_type=media_type
     )
         response = chain.invoke(user_input.model_dump())
         print(response)
@@ -54,12 +56,28 @@ def main():
         agent_response = agent.invoke({"messages": [HumanMessage(content=f"Find on web SEO keywords for: {query}")]})
         print(f"Search Agent Response: {agent_response}")
 
-        print("Now generating images based on prompts...")
-        hf_client = HuggingFaceClient()
-        for image_key, image_prompt in response.image_prompts.items():
-            hf_client.generate_image(image_prompt, image_key)
         ## temporary return needs to be adjusted to prduce final good response 
         return agent_response
+
+    def ask_media_options():
+        """Ask whether to make an image or a video, and with which Hugging Face model."""
+        media_type = ""
+        while media_type not in ("image", "video"):
+            media_type = input("Generate image or video? ").strip().lower()
+        default_model = DEFAULT_VIDEO_MODEL if media_type == "video" else DEFAULT_IMAGE_MODEL
+        model = input(f"Hugging Face model (press Enter for {default_model}): ").strip()
+        return media_type, model or default_model
+
+    def generate_media(response, media_type, model):
+        """Generate an image or video on Hugging Face for each prompt in the response."""
+        hf_client = HuggingFaceClient()
+        for key, media_prompt in response.image_prompts.items():
+            print(f"Generating {media_type} with {model}...")
+            if media_type == "video":
+                path = hf_client.generate_video(media_prompt, key.replace("image", "video"), model=model)
+            else:
+                path = hf_client.generate_image(media_prompt, key, model=model)
+            print(f"Saved {path}")
     
 
     ###############################################################
@@ -84,6 +102,10 @@ def main():
         llm_query = rag_prompt_template.format_messages(context=context_search(inputs), question=inputs)
         llm_response = llm.invoke(llm_query)
         print(f"RAG Response: {llm_response}")
+    else:
+        media_type, model = ask_media_options()
+        response = content_creation(llm, media_type)
+        generate_media(response, media_type, model)
 
 
 
