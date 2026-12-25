@@ -1,0 +1,15 @@
+# Needs Python 3.10 to 3.13 (langchain-pinecone does not support 3.14 yet)
+certifi
+huggingface_hub
+langchain
+langchain-chroma
+langchain-community
+langchain-core
+langchain-groq
+langchain-ollama
+langchain-pinecone
+langchain-tavily
+langchain-text-splitters
+pillow
+pydantic
+python-dotenv
